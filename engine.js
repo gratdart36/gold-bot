@@ -49,3 +49,7 @@ function study(a){let w=0,n=0;for(let i=a.length-200;i<a.length-1;i++){if(i<30)c
  for(let k=i+1;k<a.length;k++){const x=a[k];if(!filled){if(k>i+3)break;if(up?x.l>s.entry:x.h<s.entry)continue;filled=true}
   if(up?x.l<=s.sl:x.h>=s.sl){n++;break}if(k>i&&(up?x.h>=s.tp[0]:x.l<=s.tp[0])){w++;n++;break}}}return n?`${w}/${n} reached TP1 before SL (${Math.round(w/n*100)}%)`:"no completed setups"}
 const RIPPLE=["unemployment","rate","fomc","non-farm","employment","cpi","inflation","gdp","pmi","retail sales","trade balance","confidence","housing","ism"];
+// Candle range theory: the last candle sweeps one side of the previous range and closes back inside.
+function crt(a){const x=a[a.length-1],r=a[a.length-2],inside=x.c>r.l&&x.c<r.h;if(!inside||(x.l<r.l)==(x.h>r.h))return null;
+ const up=x.l<r.l;return levels(up?"BUY":"SELL",up?x.l:x.h,x.c,["CRT: the "+(up?"low":"high")+" of the previous range was swept"],75,"CRT")}
+if(typeof module!="undefined")module.exports={parse,agg,crt,reversal,trend};
