@@ -37,6 +37,7 @@ function Chart({id,bars,set,T,fc,lines}){const el=R(),o=R({});
  return html`<div class="c"><div id="chart" ref=${el}></div></div>`}
 
 const api=async body=>{const r=await fetch("/.netlify/functions/api",{method:"POST",body:JSON.stringify(body)}),j=await r.json().catch(()=>({error:"Server not reachable"}));if(!r.ok||j.error)throw Object.assign(Error(j.error),{status:r.status});return j};
+const dur=ms=>{const m=Math.floor(Math.max(0,ms)/6e4),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
 function Root(){const [token,setToken]=S(load("token","")),[name,setName]=S(""),[pass,setPass]=S(""),[err,setErr]=S("");
  const keep=t=>{save("token",t);setToken(t)},go=()=>api({action:"login",name,pass}).then(j=>{setPass("");setErr("");keep(j.token)}).catch(e=>setErr(e.message));
  if(token)return html`<${App} token=${token} logout=${()=>keep("")}/>`;
@@ -73,10 +74,10 @@ function App({token,logout}){
  <button onClick=${logout}>Log out ${user}</button>
  <div class="c"><small>Paper balance · XAU/USD</small><b class="big" style=${{display:"block"}}>${money(bal)}</b>
   <button class="go" disabled=${!bot||bot.on} onClick=${()=>call("start",{tf})}>▶ Start</button><button class="halt" disabled=${!bot?.on} onClick=${()=>call("stop")}>■ Stop</button>
-  <div>${bot?.on?`🟢 Running on ${bot.tf}`:"⚪ Stopped"}: ${bot?bot.note:"Loading…"}</div><div class="down">${err}</div><small>Runs on the server. Take profit $1, no stop loss, max 10 open.</small></div>
+  <div>${bot?.on?`🟢 Running on ${bot.tf}`:"⚪ Stopped"}: ${bot?bot.note:"Loading…"}</div><div class="down">${err}</div><small>Runs on the server. Entries on 1m or 5m, 15m 200 EMA trend. Trails from $1, keeps 70% of peak. No stop loss.</small></div>
  <div class="g">${card("Equity",money(bal+float),tone(float))}${card("Open P/L",money(float),tone(float))}${card("Closed trades",hist.length)}${card("Win rate (closed)",hist.length?Math.round(wins/hist.length*100)+"%":"—")}</div>
- ${open.map(t=>{const v=price?(t.d=="BUY"?price-t.e:t.e-price)-.3:0;return html`<div key=${t.id} class="c"><b class=${t.d}>${t.d}</b> at ${t.e.toFixed(2)}: <b class=${tone(v)}>${money(v)}</b> <button onClick=${()=>call("close",{id:t.id})}>Close</button></div>`})}
- ${hist.length>0&&html`<details class="c"><summary>Trade history</summary>${hist.slice(0,30).map(h=>html`<div key=${h.id}>${new Date(h.at).toLocaleString()} ${h.d} ${h.e.toFixed(2)} to ${h.x.toFixed(2)} <span class=${tone(h.v)}>${money(h.v)}</span></div>`)}<button disabled=${bot.on} onClick=${()=>confirm("Reset to $200 and clear history?")&&call("reset")}>Reset account</button></details>`}
+ ${open.map(t=>{const v=price?(t.d=="BUY"?price-t.e:t.e-price)-.3:0;return html`<div key=${t.id} class="c"><b class=${t.d}>${t.d}</b> at ${t.e.toFixed(2)}: <b class=${tone(v)}>${money(v)}</b> · ${dur(Date.now()-t.id)}${t.peak>=1?` · peak ${money(t.peak)}`:""} <button onClick=${()=>call("close",{id:t.id})}>Close</button></div>`})}
+ ${hist.length>0&&html`<details class="c"><summary>Trade history</summary>${hist.slice(0,30).map(h=>html`<div key=${h.id}>${new Date(h.at).toLocaleString()} ${h.d} ${h.e.toFixed(2)} to ${h.x.toFixed(2)} <span class=${tone(h.v)}>${money(h.v)}</span> · ${dur(h.at-h.id)}</div>`)}<button disabled=${bot.on} onClick=${()=>confirm("Reset to $200 and clear history?")&&call("reset")}>Reset account</button></details>`}
  <div class="row">${Object.keys(TF).map(k=>html`<button key=${k} class=${k==tf?"on":""} onClick=${()=>setTf(k)}>${k}</button>`)}</div>
  <button onClick=${()=>setNonce(nonce+1)}>🔄</button><button class=${lines?"on":""} onClick=${()=>setLines(!lines)}>Overlays</button>
  <button class=${sound?"on":""} onClick=${()=>{window.Notification?.requestPermission();setSound(!sound)}}>🔔 Alerts</button>
