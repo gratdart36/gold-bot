@@ -36,11 +36,13 @@ export function step(u,mins,dirs,bar,side,now=Date.now()){
  const equity=n.bal+n.open.reduce((a,t)=>a+pnl(t,price),0);
  if(equity<=0){for(const t of n.open)n=shut(n,t,price);return{...n,on:false,note:"Account wiped out: all trades closed"}}
  if(!n.on)return n;
- if(n.side!=side)n={...n,side,with:0,against:0};
+ // New round on a trend change, or once a used-up set of 5 has fully closed, so the bot keeps running.
+ if(n.side!=side||(n.with>=K.trend&&!n.open.length))n={...n,side,with:0,against:0};
+ if(n.against>=K.trend&&!n.open.some(t=>t.d!=side))n={...n,against:0};
  if(equity<K.pause)return{...n,note:`No new trades while equity is under $${K.pause}`};
  if(n.open.length>=K.max)return{...n,note:`${K.max} trades open`};
  const hedge=n.with>=K.trend,want=hedge?(side=="BUY"?"SELL":"BUY"):side,label=`15m trend ${side=="BUY"?"up":"down"} (${n.with}/${K.trend}, opposite ${n.against}/${K.trend})`;
- if(hedge&&n.against>=K.trend)return{...n,note:`${label}: waiting for a new trend`};
+ if(hedge&&n.against>=K.trend)return{...n,note:`${label}: waiting for opposite trades to close`};
  if(bar==n.bar||!dirs.includes(want))return{...n,note:`${label}: waiting for a ${want} setup`};
  return{...n,bar,with:n.with+(hedge?0:1),against:n.against+(hedge?1:0),open:[...n.open,{id:now,d:want,e:price}],note:`Opened ${want}. ${label}`}}
 const users=()=>[1,2].map(n=>({n,name:process.env["USER"+n],pass:process.env["PASS"+n]})).filter(x=>x.name&&x.pass);
